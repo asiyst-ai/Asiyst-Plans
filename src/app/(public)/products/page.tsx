@@ -53,44 +53,20 @@ export default function ProductsCatalogPage() {
                 href="/products/asiyst-ai/plans"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#3F434C] px-5 py-2.5 text-xs font-bold text-[#FCFCFD] hover:bg-[#2a2d33] transition"
               >
-                <span>View Asiyst AI Plans</span>
+                <span>Feature Availability</span>
                 <ArrowRight className="h-3.5 w-3.5 text-[#C6F36A]" />
               </Link>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {OFFICIAL_PLAN_LIST.map((plan) => (
-              <div
-                key={plan.slug}
-                className="rounded-2xl border border-[#D0CCC6] bg-[#F9F9F9] p-5 flex flex-col justify-between space-y-4"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-[#3F434C]">
-                      {plan.name}
-                    </span>
-                    <span className="text-sm font-extrabold text-[#3F434C]">
-                      {formatMinorCurrency(plan.priceMinor)}
-                      {plan.billingInterval === "month" ? "/mo" : ""}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#69736C]">{plan.subtitle}</p>
-                </div>
-
-                <Link
-                  href={`/checkout?plan=${plan.slug}`}
-                  className="inline-flex items-center justify-between rounded-xl border border-[#D0CCC6] bg-[#FCFCFD] px-3.5 py-2 text-xs font-bold text-[#3F434C] hover:border-[#3F434C] transition"
-                >
-                  <span>
-                    {plan.slug === "zero"
-                      ? "Get started"
-                      : `Choose ${plan.name.replace("Asiyst ", "")}`}
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            ))}
+          <div className="rounded-2xl border border-[#D0CCC6] bg-[#F9F9F9] p-6 text-center space-y-3">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#C6F36A]/40 px-3 py-1 text-xs font-bold text-[#171D1B]">
+              <Sparkles className="h-3.5 w-3.5" />
+              All Features Currently Free
+            </span>
+            <p className="text-xs text-[#69736C] max-w-xl mx-auto leading-relaxed">
+              Plan tiers and pricing tables are temporarily hidden while feature-to-plan assignments are being updated. All capabilities (3D avatars, custom uploads, locomotion, studio, and analytics) are currently unlocked and accessible.
+            </p>
           </div>
         </div>
       </main>

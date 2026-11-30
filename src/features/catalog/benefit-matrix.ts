@@ -21,23 +21,23 @@ export interface PlanBenefitEntry {
   featureId: string;
   name: string;
   category:
-    | "Workspace & Projects"
-    | "AI Assistant"
-    | "3D Avatars"
-    | "Knowledge & Crawling"
-    | "Analytics: Revenue"
-    | "Analytics: Visitors"
-    | "Analytics: Journeys"
-    | "Analytics: Commerce"
-    | "Analytics: SEO"
-    | "Analytics: Marketing"
-    | "Analytics: Assistant"
-    | "Analytics: Health"
-    | "Analytics: Insights & Opportunities"
-    | "Analytics: Reports & Exports"
-    | "Branding & Enterprise"
-    | "SDK & Integrations"
-    | "AI Billing & BYOK";
+  | "Workspace & Projects"
+  | "AI Assistant"
+  | "3D Avatars"
+  | "Knowledge & Crawling"
+  | "Analytics: Revenue"
+  | "Analytics: Visitors"
+  | "Analytics: Journeys"
+  | "Analytics: Commerce"
+  | "Analytics: SEO"
+  | "Analytics: Marketing"
+  | "Analytics: Assistant"
+  | "Analytics: Health"
+  | "Analytics: Insights & Opportunities"
+  | "Analytics: Reports & Exports"
+  | "Branding & Enterprise"
+  | "SDK & Integrations"
+  | "AI Billing & BYOK";
   plans: {
     zero: boolean;
     pulse: boolean;
