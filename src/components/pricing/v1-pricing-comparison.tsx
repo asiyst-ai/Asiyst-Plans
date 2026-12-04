@@ -161,6 +161,13 @@ export function V1PricingComparison({
           <p className="text-xs text-[#5C6460] leading-relaxed">
             Asiyst does not sell expiring AI credit allowances. Fund your organization&apos;s USD wallet and pay only the published rate card for the actual Economy, Standard, or Top model tokens used per request.
           </p>
+          <a
+            href={`${process.env.NEXT_PUBLIC_MAIN_APP_URL || "https://asiyst.com"}/docs/ai-wallet-and-model-routing`}
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#171D1B] hover:underline pt-1"
+          >
+            <span>Read AI Wallet &amp; Model Routing Docs</span>
+            <ArrowRight className="h-3 w-3" />
+          </a>
         </div>
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#171D1B]">
@@ -170,6 +177,13 @@ export function V1PricingComparison({
           <p className="text-xs text-[#5C6460] leading-relaxed">
             AI Business Intelligence insight generation never deducts from your wallet. If your wallet balance cannot cover a higher model tier, Asiyst automatically falls back to Economy; if Economy cannot be covered, only AI Q&amp;A pauses while avatar movement, animations, guided tours, and on-site actions keep running.
           </p>
+          <a
+            href={`${process.env.NEXT_PUBLIC_MAIN_APP_URL || "https://asiyst.com"}/docs/bi-and-exports-by-plan`}
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#171D1B] hover:underline pt-1"
+          >
+            <span>Read BI, Exports &amp; Retention Guide</span>
+            <ArrowRight className="h-3 w-3" />
+          </a>
         </div>
       </section>
 

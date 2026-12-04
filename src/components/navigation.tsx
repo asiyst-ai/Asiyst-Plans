@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BookOpen,
   LayoutDashboard,
   CreditCard,
   HelpCircle,
@@ -126,6 +127,14 @@ export function PlanNavbar() {
 
         <div className="flex items-center gap-3">
           <a
+            href={`${MAIN_APP_URL}/docs/plans-overview`}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#3F434C] hover:bg-[#D0CCC6]/30 transition"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[#69736C]" />
+            <span>Docs</span>
+          </a>
+
+          <a
             href={`${MAIN_APP_URL}/support`}
             className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-[#3F434C] hover:bg-[#D0CCC6]/30 transition"
           >
@@ -242,17 +251,27 @@ export function PlanFooter() {
             </h3>
             <ul className="mt-3 space-y-2 text-xs text-[#69736C]">
               <li>
-                <a href="https://asiyst.com" className="hover:text-[#3F434C]">
+                <a href={`${MAIN_APP_URL}`} className="hover:text-[#3F434C]">
                   Asiyst AI Web Platform (asiyst.com)
                 </a>
               </li>
               <li>
+                <a href={`${MAIN_APP_URL}/docs/plans-overview`} className="hover:text-[#3F434C]">
+                  Plans &amp; Billing Documentation
+                </a>
+              </li>
+              <li>
+                <a href={`${MAIN_APP_URL}/docs/manage-subscriptions`} className="hover:text-[#3F434C]">
+                  Upgrades, Downgrades &amp; Cancellations Guide
+                </a>
+              </li>
+              <li>
                 <a
-                  href="https://asiyst.com/dashboard/ai/credits"
+                  href={`${MAIN_APP_URL}/docs/ai-wallet-and-model-routing`}
                   className="hover:text-[#3F434C] inline-flex items-center gap-1"
                 >
                   <CreditCard className="h-3 w-3" />
-                  <span>AI Credits (Separate Purchase)</span>
+                  <span>AI USD Wallet &amp; Model Routing Docs</span>
                 </a>
               </li>
               <li>

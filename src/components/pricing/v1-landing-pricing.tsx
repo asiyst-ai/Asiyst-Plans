@@ -189,6 +189,8 @@ export function V1LandingCompactComparison() {
 }
 
 export function V1WalletPolicyCallout() {
+  const mainAppUrl =
+    process.env.NEXT_PUBLIC_MAIN_APP_URL || "https://asiyst.com";
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div className="rounded-2xl border border-[#D0CCC6] bg-[#FCFCFD] p-5 space-y-1.5">
@@ -199,6 +201,13 @@ export function V1WalletPolicyCallout() {
         <p className="text-xs leading-relaxed text-[#5C6460]">
           Fund your organization&apos;s USD wallet and pay only the published rate card for actual AI tokens used — no expiring AI credit bundles.
         </p>
+        <a
+          href={`${mainAppUrl}/docs/ai-wallet-and-model-routing`}
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#171D1B] hover:underline pt-1"
+        >
+          <span>AI Wallet &amp; Routing Docs</span>
+          <ArrowRight className="h-3 w-3" />
+        </a>
       </div>
 
       <div className="rounded-2xl border border-[#D0CCC6] bg-[#FCFCFD] p-5 space-y-1.5">
@@ -209,6 +218,13 @@ export function V1WalletPolicyCallout() {
         <p className="text-xs leading-relaxed text-[#5C6460]">
           Business Intelligence AI insights are platform-funded and never deduct from your wallet. Avatar movement, animations, and guided tours keep running even if your wallet balance is empty.
         </p>
+        <a
+          href={`${mainAppUrl}/docs/plans-overview`}
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#171D1B] hover:underline pt-1"
+        >
+          <span>Plans &amp; Billing Documentation</span>
+          <ArrowRight className="h-3 w-3" />
+        </a>
       </div>
     </div>
   );
