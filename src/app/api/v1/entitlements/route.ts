@@ -27,12 +27,19 @@ export async function GET(request: NextRequest) {
     const { entitlements, rawSubscription } =
       await getOrganizationEffectiveEntitlements(admin, requestedOrgId);
 
-    return NextResponse.json({
-      data: {
-        entitlements,
-        subscription: rawSubscription,
+    return NextResponse.json(
+      {
+        data: {
+          entitlements,
+          subscription: rawSubscription,
+        },
       },
-    });
+      {
+        headers: {
+          "Cache-Control": "private, no-store, max-age=0",
+        },
+      },
+    );
   }
 
   const auth = await requireAuthenticatedUser(request);
@@ -52,11 +59,18 @@ export async function GET(request: NextRequest) {
       orgAccess.organization.id,
     );
 
-  return NextResponse.json({
-    data: {
-      organization: orgAccess.organization,
-      entitlements,
-      subscription: rawSubscription,
+  return NextResponse.json(
+    {
+      data: {
+        organization: orgAccess.organization,
+        entitlements,
+        subscription: rawSubscription,
+      },
     },
-  });
+    {
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+      },
+    },
+  );
 }

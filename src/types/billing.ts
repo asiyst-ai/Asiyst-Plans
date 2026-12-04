@@ -1,5 +1,5 @@
 export type OfficialPlanSlug = "zero" | "pulse" | "vector" | "quantum";
-export type LegacyPlanSlug = "free" | "starter" | "pro" | "plus" | "business" | "apex" | "enterprise";
+export type LegacyPlanSlug = "free" | "starter" | "pro" | "business" | "apex" | "enterprise";
 export type AnyPlanSlug = OfficialPlanSlug | LegacyPlanSlug;
 export type PaidPlanSlug = "pulse" | "vector" | "quantum";
 

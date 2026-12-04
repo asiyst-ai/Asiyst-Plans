@@ -11,8 +11,8 @@ import type {
  * Historical Audited Baseline -> Canonical Commercial Product Mapping:
  * - Asiyst Zero ($0/mo)      -> Asiyst Zero (`zero`, legacy DB slug `free`)
  * - Asiyst Pro  ($24/mo)     -> Asiyst Pulse (`pulse`, legacy DB slug `starter`)
- * - Asiyst Plus ($54/mo)     -> Asiyst Vector (`vector`, legacy DB slug `pro` / `plus`)
- * - Asiyst Vector ($154/mo)  -> Asiyst Quantum (`quantum`, legacy DB slug `business` / `enterprise` / `apex`)
+ * - Asiyst Vector ($54/mo)   -> Asiyst Vector (`vector`, legacy DB slug `pro`)
+ * - Asiyst Quantum ($154/mo) -> Asiyst Quantum (`quantum`, legacy DB slug `business` / `enterprise` / `apex`)
  *
  * Fair-Use & Unlimited Governance Policy:
  * - Quantum Projects: Unlimited (`null`), governed only by platform anti-abuse rate limits.
@@ -23,7 +23,7 @@ import type {
 export const HISTORICAL_PLAN_MAPPING = {
   "Asiyst Zero": "zero",
   "Asiyst Pro": "pulse",
-  "Asiyst Plus": "vector",
+  "Asiyst Vector": "vector",
   "Asiyst Vector (Legacy Top Tier)": "quantum",
 } as const;
 
@@ -49,13 +49,13 @@ export const OFFICIAL_PLANS: Record<OfficialPlanSlug, OfficialPlanDefinition> = 
       organizationSeats: 1,
       assistants: 1,
       knowledgeFiles: 3,
-      knowledgeEntries: 50,
-      knowledgeUnits: 50,
+      knowledgeEntries: 25,
+      knowledgeUnits: 25,
       knowledgeStorageBytes: 10 * 1024 * 1024, // 10 MB
-      crawlPages: 10,
-      crawlFairUseCap: 10,
+      crawlPages: 50,
+      crawlFairUseCap: 50,
       scheduledSyncJobs: 0,
-      analyticsHistoryDays: 7,
+      analyticsHistoryDays: 30,
     },
     capabilities: {
       "assistant.basic": true,
@@ -178,16 +178,16 @@ export const OFFICIAL_PLANS: Record<OfficialPlanSlug, OfficialPlanDefinition> = 
     limits: {
       workspaces: 1,
       projects: 3,
-      organizationSeats: 1,
+      organizationSeats: 3,
       assistants: 1,
-      knowledgeFiles: 5,
-      knowledgeEntries: 250,
-      knowledgeUnits: 250,
+      knowledgeFiles: 25,
+      knowledgeEntries: 200,
+      knowledgeUnits: 200,
       knowledgeStorageBytes: 100 * 1024 * 1024, // 100 MB
-      crawlPages: 100,
-      crawlFairUseCap: 100,
+      crawlPages: 500,
+      crawlFairUseCap: 500,
       scheduledSyncJobs: 0,
-      analyticsHistoryDays: 30,
+      analyticsHistoryDays: 180,
     },
     capabilities: {
       "assistant.basic": true,
@@ -296,7 +296,7 @@ export const OFFICIAL_PLANS: Record<OfficialPlanSlug, OfficialPlanDefinition> = 
     productSlug: "asiyst-ai",
     slug: "vector",
     dbSlug: "pro",
-    historicalBaselineName: "Asiyst Plus",
+    historicalBaselineName: "Asiyst Vector",
     name: "Asiyst Vector",
     badge: "Most Popular",
     highlight: true,
@@ -309,18 +309,18 @@ export const OFFICIAL_PLANS: Record<OfficialPlanSlug, OfficialPlanDefinition> = 
     requiresDodoCheckout: true,
     aiCreditsIncluded: 0,
     limits: {
-      workspaces: 2,
+      workspaces: 3,
       projects: 10,
-      organizationSeats: 3,
+      organizationSeats: 10,
       assistants: 1,
-      knowledgeFiles: 50,
-      knowledgeEntries: 2000,
-      knowledgeUnits: 2000,
+      knowledgeFiles: 150,
+      knowledgeEntries: 1000,
+      knowledgeUnits: 1000,
       knowledgeStorageBytes: 1024 * 1024 * 1024, // 1 GB
-      crawlPages: 1000,
-      crawlFairUseCap: 1000,
+      crawlPages: 5000,
+      crawlFairUseCap: 5000,
       scheduledSyncJobs: 10,
-      analyticsHistoryDays: 90,
+      analyticsHistoryDays: 365,
     },
     capabilities: {
       "assistant.basic": true,
@@ -443,17 +443,17 @@ export const OFFICIAL_PLANS: Record<OfficialPlanSlug, OfficialPlanDefinition> = 
     aiCreditsIncluded: 0,
     limits: {
       workspaces: 10,
-      projects: null, // Genuinely unlimited (governed by platform anti-abuse safeguards)
-      organizationSeats: 10,
+      projects: 50,
+      organizationSeats: 25,
       assistants: 1,
-      knowledgeFiles: null, // Unlimited
-      knowledgeEntries: null, // Unlimited
-      knowledgeUnits: null, // Unlimited
+      knowledgeFiles: 1000,
+      knowledgeEntries: 5000,
+      knowledgeUnits: 5000,
       knowledgeStorageBytes: 10 * 1024 * 1024 * 1024, // 10 GB fair-use policy
-      crawlPages: null, // Unlimited governed by 10,000 pages/period fair-use safeguard
-      crawlFairUseCap: 10000,
+      crawlPages: 50000,
+      crawlFairUseCap: 50000,
       scheduledSyncJobs: 50,
-      analyticsHistoryDays: 365,
+      analyticsHistoryDays: 730,
     },
     capabilities: {
       "assistant.basic": true,
@@ -575,7 +575,7 @@ const PLAN_TIER_RANK: Record<OfficialPlanSlug, number> = {
 
 /**
  * Deterministic canonical & legacy plan slug resolver.
- * Supports: 'zero', 'free', 'pulse', 'starter', 'vector', 'pro', 'plus',
+ * Supports: 'zero', 'free', 'pulse', 'starter', 'vector', 'pro',
  * 'quantum', 'business', 'apex', 'enterprise'.
  */
 export function normalizeOfficialPlanSlug(
@@ -592,7 +592,6 @@ export function normalizeOfficialPlanSlug(
       return "pulse";
     case "vector":
     case "pro":
-    case "plus":
       return "vector";
     case "quantum":
     case "business":

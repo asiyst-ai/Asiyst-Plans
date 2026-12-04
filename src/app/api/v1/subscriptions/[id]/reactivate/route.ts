@@ -80,12 +80,22 @@ export async function POST(request: NextRequest, context: Context) {
   }
 
   const requestId = randomUUID();
-  await auth.admin.rpc("dodo_update_cancellation_state", {
-    p_subscription_id: sub.id,
-    p_organization_id: orgAccess.organization.id,
-    p_cancel_at_period_end: false,
-    p_request_id: requestId,
-  });
+  const { error: reactivateRpcError } = await auth.admin.rpc(
+    "dodo_update_cancellation_state",
+    {
+      p_subscription_id: sub.id,
+      p_organization_id: orgAccess.organization.id,
+      p_cancel_at_period_end: false,
+      p_request_id: requestId,
+    },
+  );
+  if (reactivateRpcError) {
+    return jsonError(
+      500,
+      "SUBSCRIPTION_REACTIVATE_SYNC_FAILED",
+      `Failed to persist reactivation state: ${reactivateRpcError.message}`,
+    );
+  }
 
   await auth.admin
     .from("subscriptions")

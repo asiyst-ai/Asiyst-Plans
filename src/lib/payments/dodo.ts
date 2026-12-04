@@ -9,6 +9,8 @@ import type { PaidPlanSlug } from "@/types/billing";
 
 export interface DodoMappingConfig {
   environment: "test_mode" | "live_mode";
+  isProductionRuntime: boolean;
+  liveModeGuardError: string | null;
   apiKeyConfigured: boolean;
   webhookSecretConfigured: boolean;
   products: Record<
@@ -26,10 +28,21 @@ export interface DodoMappingConfig {
 }
 
 export function getDodoConfigurationStatus(): DodoMappingConfig {
+  const asiyEnv = (
+    process.env.ASIYST_ENVIRONMENT ||
+    process.env.NEXT_PUBLIC_ASIYST_ENVIRONMENT ||
+    ""
+  )
+    .trim()
+    .toLowerCase();
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "").trim().toLowerCase();
+  const isProductionRuntime =
+    asiyEnv === "production" || appUrl.startsWith("https://plan.asiyst.com");
+
   const rawEnv = (
     process.env.DODO_PAYMENTS_ENVIRONMENT ||
     process.env.DODO_ENVIRONMENT ||
-    "test_mode"
+    ""
   )
     .trim()
     .toLowerCase();
@@ -44,28 +57,43 @@ export function getDodoConfigurationStatus(): DodoMappingConfig {
     process.env.DODO_WEBHOOK_SECRET ||
     ""
   ).trim();
+  const customBaseUrl = (process.env.DODO_PAYMENTS_BASE_URL || "")
+    .trim()
+    .toLowerCase();
+
+  // Fail-closed live-mode guard: production MUST NEVER silently fall back to test_mode
+  // or accept test_mode flags, test API keys, or test.dodopayments.com base URLs.
+  let liveModeGuardError: string | null = null;
+  const explicitlyTest =
+    rawEnv === "test_mode" || rawEnv === "sandbox" || rawEnv === "test";
+  const explicitlyLive = rawEnv === "live_mode" || rawEnv === "production";
+
+  if (rawEnv && !explicitlyTest && !explicitlyLive) {
+    liveModeGuardError = `Invalid DODO_PAYMENTS_ENVIRONMENT value '${rawEnv}'. Expected 'live_mode' or 'test_mode'.`;
+  } else if (isProductionRuntime) {
+    if (explicitlyTest) {
+      liveModeGuardError =
+        "Dodo Payments test_mode is forbidden in production. Configure DODO_PAYMENTS_ENVIRONMENT=live_mode.";
+    } else if (apiKey.startsWith("test_")) {
+      liveModeGuardError =
+        "Dodo Payments test API keys are forbidden in production. Configure a live DODO_PAYMENTS_API_KEY.";
+    } else if (customBaseUrl.includes("test.dodopayments.com")) {
+      liveModeGuardError =
+        "Dodo Payments test base URL is forbidden in production.";
+    }
+  }
 
   const environment: "test_mode" | "live_mode" =
-    rawEnv === "live_mode" || rawEnv === "production" || apiKey.startsWith("live_")
-      ? "live_mode"
-      : "test_mode";
+    isProductionRuntime || !explicitlyTest ? "live_mode" : "test_mode";
 
-  const pulseProduct =
-    process.env.DODO_PRODUCT_ID_PULSE?.trim() ||
-    process.env.DODO_PRODUCT_ID_STARTER?.trim() ||
-    null;
+  // Canonical v1.0 subscription products ONLY (no STARTER/PRO/BUSINESS fallbacks)
+  const pulseProduct = process.env.DODO_PRODUCT_ID_PULSE?.trim() || null;
   const pulsePrice = process.env.DODO_PRICE_ID_PULSE?.trim() || null;
 
-  const vectorProduct =
-    process.env.DODO_PRODUCT_ID_VECTOR?.trim() ||
-    process.env.DODO_PRODUCT_ID_PRO?.trim() ||
-    null;
+  const vectorProduct = process.env.DODO_PRODUCT_ID_VECTOR?.trim() || null;
   const vectorPrice = process.env.DODO_PRICE_ID_VECTOR?.trim() || null;
 
-  const quantumProduct =
-    process.env.DODO_PRODUCT_ID_QUANTUM?.trim() ||
-    process.env.DODO_PRODUCT_ID_BUSINESS?.trim() ||
-    null;
+  const quantumProduct = process.env.DODO_PRODUCT_ID_QUANTUM?.trim() || null;
   const quantumPrice = process.env.DODO_PRICE_ID_QUANTUM?.trim() || null;
 
   // Ensure no two plans share the same Dodo product ID
@@ -76,6 +104,7 @@ export function getDodoConfigurationStatus(): DodoMappingConfig {
     new Set(nonNullProductIds).size !== nonNullProductIds.length;
 
   const missingVariables: string[] = [];
+  if (liveModeGuardError) missingVariables.push("DODO_LIVE_MODE_REQUIRED");
   if (!apiKey) missingVariables.push("DODO_PAYMENTS_API_KEY");
   if (!webhookSecret) missingVariables.push("DODO_PAYMENTS_WEBHOOK_SECRET");
   if (!pulseProduct) missingVariables.push("DODO_PRODUCT_ID_PULSE");
@@ -85,31 +114,35 @@ export function getDodoConfigurationStatus(): DodoMappingConfig {
     missingVariables.push("UNIQUE_DODO_PRODUCT_IDS_REQUIRED");
   }
 
+  const productsAllowed = !hasDuplicateProductIds && !liveModeGuardError;
+
   return {
     environment,
+    isProductionRuntime,
+    liveModeGuardError,
     apiKeyConfigured: Boolean(apiKey),
     webhookSecretConfigured: Boolean(webhookSecret),
     products: {
       pulse: {
-        productId: hasDuplicateProductIds ? null : pulseProduct,
+        productId: productsAllowed ? pulseProduct : null,
         priceId: pulsePrice,
         expectedAmountMinor: OFFICIAL_PLANS.pulse.priceMinor,
         currency: "USD",
-        isConfigured: Boolean(pulseProduct && !hasDuplicateProductIds),
+        isConfigured: Boolean(pulseProduct && productsAllowed),
       },
       vector: {
-        productId: hasDuplicateProductIds ? null : vectorProduct,
+        productId: productsAllowed ? vectorProduct : null,
         priceId: vectorPrice,
         expectedAmountMinor: OFFICIAL_PLANS.vector.priceMinor,
         currency: "USD",
-        isConfigured: Boolean(vectorProduct && !hasDuplicateProductIds),
+        isConfigured: Boolean(vectorProduct && productsAllowed),
       },
       quantum: {
-        productId: hasDuplicateProductIds ? null : quantumProduct,
+        productId: productsAllowed ? quantumProduct : null,
         priceId: quantumPrice,
         expectedAmountMinor: OFFICIAL_PLANS.quantum.priceMinor,
         currency: "USD",
-        isConfigured: Boolean(quantumProduct && !hasDuplicateProductIds),
+        isConfigured: Boolean(quantumProduct && productsAllowed),
       },
     },
     isFullyConfigured: missingVariables.length === 0,
@@ -229,6 +262,9 @@ export class AsiystDodoGateway {
 
   private getClient(): DodoPayments {
     const config = getDodoConfigurationStatus();
+    if (config.liveModeGuardError) {
+      throw new Error(config.liveModeGuardError);
+    }
     return new DodoPayments({
       bearerToken: this.getApiKey(),
       environment: config.environment,
@@ -237,18 +273,27 @@ export class AsiystDodoGateway {
 
   /**
    * Creates a verified Dodo-hosted checkout session for a paid plan (`pulse`, `vector`, `quantum`).
-   * Validates the Dodo product price, currency, and recurring interval before creating checkout.
+   * Validates live-mode safety, Dodo product price, currency, and recurring interval before creating checkout.
    */
   async createSubscriptionCheckout(
     input: DodoSubscriptionCheckoutInput,
   ): Promise<DodoCheckoutResponse> {
+    const config = getDodoConfigurationStatus();
+    if (config.liveModeGuardError) {
+      return {
+        ok: false,
+        errorCode: "DODO_LIVE_MODE_REQUIRED",
+        error: config.liveModeGuardError,
+      };
+    }
+
     const apiKey = this.getApiKey();
     if (!apiKey) {
       return {
         ok: false,
         errorCode: "DODO_GATEWAY_NOT_CONFIGURED",
         error:
-          "Dodo Payments gateway is not configured yet. Configure DODO_PAYMENTS_API_KEY and product IDs when ready to process live/sandbox checkouts.",
+          "Dodo Payments gateway is not configured. Set DODO_PAYMENTS_ENVIRONMENT=live_mode, DODO_PAYMENTS_API_KEY, and canonical product IDs.",
       };
     }
 
@@ -788,18 +833,21 @@ export class AsiystDodoGateway {
     });
 
     let matched = sdkUnwrapped;
+    const expectedBase64Buf = Buffer.from(expectedBase64, "utf8");
+    const expectedHexBuf = Buffer.from(expectedHex, "utf8");
     for (const candidate of candidates) {
       if (matched) break;
+      const candidateBuf = Buffer.from(candidate, "utf8");
       if (
-        candidate.length === expectedBase64.length &&
-        timingSafeEqual(Buffer.from(candidate), Buffer.from(expectedBase64))
+        candidateBuf.length === expectedBase64Buf.length &&
+        timingSafeEqual(candidateBuf, expectedBase64Buf)
       ) {
         matched = true;
         break;
       }
       if (
-        candidate.length === expectedHex.length &&
-        timingSafeEqual(Buffer.from(candidate), Buffer.from(expectedHex))
+        candidateBuf.length === expectedHexBuf.length &&
+        timingSafeEqual(candidateBuf, expectedHexBuf)
       ) {
         matched = true;
         break;
@@ -839,11 +887,13 @@ export class AsiystDodoGateway {
       const planFromMetadata = normalizeOfficialPlanSlug(
         typeof metadata.plan_id === "string" ? metadata.plan_id : null,
       );
-      const resolvedPlanSlug: PaidPlanSlug | null =
-        planFromProduct ||
-        (planFromMetadata && isPaidPlanSlug(planFromMetadata)
+      // Security: if a product_id is present in the event, NEVER fall back to client/metadata plan_id
+      // when product_id is unrecognized, so unknown Dodo products fail closed in the webhook handler.
+      const resolvedPlanSlug: PaidPlanSlug | null = productId
+        ? planFromProduct
+        : planFromMetadata && isPaidPlanSlug(planFromMetadata)
           ? planFromMetadata
-          : null);
+          : null;
 
       const amountMinor = Number(
         data.total_amount ?? data.amount ?? parsed.total_amount ?? 0,

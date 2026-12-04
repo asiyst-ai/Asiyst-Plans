@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { PlanNavbar, PlanFooter } from "@/components/navigation";
-import { OFFICIAL_PLAN_LIST, formatMinorCurrency } from "@/features/catalog/plans";
+import { V1LandingPlanCards } from "@/components/pricing/v1-landing-pricing";
 
 export default function ProductsCatalogPage() {
   return (
@@ -21,7 +21,7 @@ export default function ProductsCatalogPage() {
           </p>
         </div>
 
-        <div className="rounded-3xl border-2 border-[#3F434C] bg-[#FCFCFD] p-8 shadow-sm space-y-8">
+        <div className="rounded-3xl border-2 border-[#3F434C] bg-[#FCFCFD] p-6 sm:p-8 shadow-sm space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[#D0CCC6] pb-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#3F434C] text-[#C6F36A]">
@@ -37,7 +37,7 @@ export default function ProductsCatalogPage() {
                   </span>
                 </div>
                 <p className="text-xs text-[#69736C] max-w-2xl leading-relaxed">
-                  Interactive 3D AI Website Assistant, Knowledge Indexing Engine, Avatar Studio, and Website Intelligence Platform for modern web applications, WordPress, and Shopify.
+                  Interactive 3D AI Website Assistant, Knowledge Indexing Engine, Avatar Studio, and Website Business Intelligence Platform for modern web applications, WordPress, and Shopify.
                 </p>
               </div>
             </div>
@@ -50,24 +50,16 @@ export default function ProductsCatalogPage() {
                 <span>Product Details</span>
               </Link>
               <Link
-                href="/products/asiyst-ai/plans"
+                href="/plans"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#3F434C] px-5 py-2.5 text-xs font-bold text-[#FCFCFD] hover:bg-[#2a2d33] transition"
               >
-                <span>Feature Availability</span>
+                <span>Explore Plans</span>
                 <ArrowRight className="h-3.5 w-3.5 text-[#C6F36A]" />
               </Link>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D0CCC6] bg-[#F9F9F9] p-6 text-center space-y-3">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#C6F36A]/40 px-3 py-1 text-xs font-bold text-[#171D1B]">
-              <Sparkles className="h-3.5 w-3.5" />
-              All Features Currently Free
-            </span>
-            <p className="text-xs text-[#69736C] max-w-xl mx-auto leading-relaxed">
-              Plan tiers and pricing tables are temporarily hidden while feature-to-plan assignments are being updated. All capabilities (3D avatars, custom uploads, locomotion, studio, and analytics) are currently unlocked and accessible.
-            </p>
-          </div>
+          <V1LandingPlanCards />
         </div>
       </main>
 

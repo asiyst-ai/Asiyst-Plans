@@ -112,11 +112,10 @@ export function PlanNavbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-lg px-3.5 py-2 text-sm font-medium transition ${
-                    active
+                  className={`rounded-lg px-3.5 py-2 text-sm font-medium transition ${active
                       ? "bg-[#3F434C] text-[#FCFCFD]"
                       : "text-[#3F434C] hover:bg-[#D0CCC6]/35"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -173,9 +172,6 @@ export function PlanFooter() {
             </div>
             <p className="text-xs leading-relaxed text-[#69736C]">
               Centralized subscription, billing, and organization entitlement management for the Asiyst ecosystem.
-            </p>
-            <p className="text-[11px] font-mono text-[#69736C]">
-              Domain: https://plan.asiyst.com
             </p>
           </div>
 
@@ -271,7 +267,7 @@ export function PlanFooter() {
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-between border-t border-[#D0CCC6] pt-6 text-xs text-[#69736C] gap-4">
           <p>© {new Date().getUTCFullYear()} Asiyst. All rights reserved.</p>
           <p className="text-[11px]">
-            Organization-owned subscriptions · AI Credits excluded from subscription plans
+            Organization-owned subscriptions · Transparent USD wallet for AI inference
           </p>
         </div>
       </div>

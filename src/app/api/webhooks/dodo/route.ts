@@ -18,6 +18,7 @@ import {
   createAdminClient,
   isSupabaseAdminConfigured,
 } from "@/lib/supabase/admin";
+import { reportPlanError } from "@/lib/telemetry/error-reporter";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,17 @@ export async function POST(request: NextRequest) {
   });
 
   if (!verification.valid) {
+    void reportPlanError({
+      eventType: "plan.webhook.verification_failed",
+      errorCode: "PLAN_WEBHOOK_VERIFY_FAILED",
+      message: verification.error || "Dodo payment webhook signature verification failed.",
+      component: "dodo-webhook",
+      severity: "CRITICAL",
+      requestId: request.headers.get("webhook-id"),
+      metadata: {
+        provider: "dodo",
+      },
+    });
     return jsonError(
       401,
       "INVALID_WEBHOOK_SIGNATURE",
@@ -56,6 +68,29 @@ export async function POST(request: NextRequest) {
 
   const admin = createAdminClient();
   const { event } = verification;
+
+  // Strict billing separation guard: AI wallet / credit top-up events belong exclusively
+  // to Asiyst-WEB and must NEVER activate, renew, or modify a subscription in Asiyst-Plans.
+  try {
+    const parsedRaw = JSON.parse(rawPayload) as { data?: { metadata?: Record<string, unknown> }; metadata?: Record<string, unknown> };
+    const rawMeta = parsedRaw?.data?.metadata || parsedRaw?.metadata || {};
+    const metaType = String(rawMeta.type || "").toLowerCase();
+    if (
+      metaType === "wallet_deposit" ||
+      metaType === "credit_purchase" ||
+      metaType === "ai_credit_purchase" ||
+      Boolean(rawMeta.purchase_id || rawMeta.purchaseId)
+    ) {
+      return NextResponse.json({
+        received: true,
+        ignored: true,
+        reason: "wallet_event_owned_by_asiyst_web",
+        eventId: event.eventId,
+      });
+    }
+  } catch {
+    // Non-JSON already rejected above
+  }
 
   // 1. Idempotency check in billing_webhook_events
   const { data: existingEvent } = await admin
@@ -154,27 +189,84 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
     const organizationName = String(orgRow?.name || "Your Organization");
 
+    // Strict product-to-plan validation: unrecognized product_id must be rejected & logged,
+    // never silently mapped to any plan or allowed to mutate entitlements.
+    const rawWebhookPayload = JSON.parse(rawPayload) as {
+      data?: { product_id?: string };
+      product_id?: string;
+    };
+    const incomingProductId = String(
+      rawWebhookPayload?.data?.product_id || rawWebhookPayload?.product_id || "",
+    ).trim();
+
+    if (incomingProductId && !event.planSlug) {
+      void reportPlanError({
+        eventType: "plan.webhook.unrecognized_product_id",
+        errorCode: "UNRECOGNIZED_PRODUCT_ID",
+        message: `Rejected Dodo webhook with unrecognized product_id: ${incomingProductId}`,
+        component: "dodo-webhook",
+        severity: "ERROR",
+        organizationId,
+        requestId: event.eventId,
+        metadata: { productId: incomingProductId, rawEventType: event.rawEventType },
+      });
+      await admin
+        .from("billing_webhook_events")
+        .update({
+          processing_status: "failed",
+          error_message: `Unrecognized Dodo product_id: ${incomingProductId}`,
+          processed_at: new Date().toISOString(),
+        })
+        .eq("provider_event_id", event.eventId);
+
+      return jsonError(
+        400,
+        "UNRECOGNIZED_PRODUCT_ID",
+        "Webhook product_id does not match any canonical Asiyst subscription plan.",
+      );
+    }
+
     const previousPlanSlug =
       normalizeOfficialPlanSlug(String(subRow.plan || "zero")) || "zero";
     const resolvedCandidate =
       event.planSlug ||
-      normalizeOfficialPlanSlug(String(subRow.plan || "pulse")) ||
-      "pulse";
-    const targetPlanSlug = isPaidPlanSlug(resolvedCandidate)
-      ? resolvedCandidate
-      : "pulse";
+      normalizeOfficialPlanSlug(String(subRow.plan || ""));
+    if (!resolvedCandidate || !isPaidPlanSlug(resolvedCandidate)) {
+      await admin
+        .from("billing_webhook_events")
+        .update({
+          processing_status: "failed",
+          error_message: "Unable to resolve a canonical paid plan for webhook event",
+          processed_at: new Date().toISOString(),
+        })
+        .eq("provider_event_id", event.eventId);
+
+      return jsonError(
+        400,
+        "UNRECOGNIZED_PRODUCT_ID",
+        "Webhook event could not be mapped to a canonical paid plan.",
+      );
+    }
+    const targetPlanSlug = resolvedCandidate;
     const planDef = OFFICIAL_PLANS[targetPlanSlug];
     const previousStatus = String(subRow.status || "pending").toLowerCase();
 
     // Case A: Dunning / Payment Recovery
     if (event.normalizedKind === "subscription.recovered") {
+      const recoveryUpdate: Record<string, unknown> = {
+        status: "active",
+        billing_recovery_deadline: null,
+        updated_at: new Date().toISOString(),
+      };
+      if (event.currentPeriodStart) {
+        recoveryUpdate.current_period_start = event.currentPeriodStart;
+      }
+      if (event.currentPeriodEnd) {
+        recoveryUpdate.current_period_end = event.currentPeriodEnd;
+      }
       await admin
         .from("subscriptions")
-        .update({
-          status: "active",
-          billing_recovery_deadline: null,
-          updated_at: new Date().toISOString(),
-        })
+        .update(recoveryUpdate)
         .eq("id", subRow.id);
 
       await enqueueBillingNotification(admin, {
@@ -214,8 +306,24 @@ export async function POST(request: NextRequest) {
         failed: "payment_failed",
       };
 
-      const nextStatus =
-        statusMap[event.subscriptionStatus || "active"] || "active";
+      const rawSubStatus = (event.subscriptionStatus || "").trim().toLowerCase();
+      const nextStatus = statusMap[rawSubStatus];
+      if (!nextStatus) {
+        await admin
+          .from("billing_webhook_events")
+          .update({
+            processing_status: "ignored",
+            error_message: `Unsupported subscription lifecycle status '${rawSubStatus || "empty"}' ignored`,
+            processed_at: new Date().toISOString(),
+          })
+          .eq("provider_event_id", event.eventId);
+
+        return NextResponse.json({
+          received: true,
+          ignored: true,
+          reason: "unsupported_subscription_status",
+        });
+      }
 
       // Guard against out-of-order backwards transition (active -> pending) or activating a failed/cancelled sub directly
       if (
@@ -332,7 +440,12 @@ export async function POST(request: NextRequest) {
             current_period_end:
               event.currentPeriodEnd || subRow.current_period_end,
             cancel_at_period_end: Boolean(event.cancelAtPeriodEnd),
-            cancelled_at: nextStatus === "canceled" ? nowIso : null,
+            cancelled_at:
+              nextStatus === "canceled"
+                ? subRow.cancelled_at || nowIso
+                : nextStatus === "expired"
+                  ? subRow.cancelled_at || null
+                  : null,
             billing_recovery_deadline:
               nextStatus === "past_due"
                 ? event.recoveryDeadline || subRow.billing_recovery_deadline
@@ -389,8 +502,18 @@ export async function POST(request: NextRequest) {
 
     // Case C: Payment Succeeded / Failed / Refunded / Disputed
     else if (event.normalizedKind === "payment.succeeded") {
+      const isPlanChangePayment =
+        previousStatus === "active" &&
+        previousPlanSlug !== "zero" &&
+        previousPlanSlug !== targetPlanSlug;
+      const isRenewalPayment =
+        previousStatus === "active" &&
+        previousPlanSlug === targetPlanSlug &&
+        !event.orderId;
       const effectiveAmount =
-        event.amountMinor > 0 ? event.amountMinor : planDef.priceMinor;
+        event.amountMinor > 0 || isPlanChangePayment
+          ? event.amountMinor
+          : planDef.priceMinor;
 
       const activation = await activateVerifiedSubscriptionPayment({
         admin,
@@ -407,6 +530,8 @@ export async function POST(request: NextRequest) {
         currency: event.currency || "USD",
         currentPeriodStart: event.currentPeriodStart,
         currentPeriodEnd: event.currentPeriodEnd,
+        isRenewal: isRenewalPayment,
+        isPlanChange: isPlanChangePayment,
         eventSource: "dodo_webhook",
       });
 

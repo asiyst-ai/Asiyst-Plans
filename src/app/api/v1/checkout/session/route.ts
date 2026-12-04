@@ -19,6 +19,7 @@ import {
 } from "@/lib/payments/dodo";
 import { reconcileOrderWithProvider } from "@/lib/payments/reconcile";
 import { recordPaymentAuditEvent } from "@/lib/payments/state-machine";
+import { reportPlanError } from "@/lib/telemetry/error-reporter";
 
 // Strict schema: rejects forged price, discount, currency, duration, userId, or status fields!
 const checkoutSchema = z
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest) {
   const orgAccess = await resolveUserOrganizationAccess(
     auth.admin,
     auth.user.id,
-    parsed.data.organizationId,
+    parsed.data.organizationId || auth.organizationId || null,
     true, // Owner or Billing Administrator required
   );
   if ("error" in orgAccess) return orgAccess.error;
@@ -288,6 +289,14 @@ export async function POST(request: NextRequest) {
   }
 
   const dodoProductId = getDodoProductIdForPlan(planSlug);
+  if (!dodoProductId) {
+    return jsonError(
+      503,
+      "plan_not_purchasable",
+      `The ${planDef.name} plan is not currently available for purchase because its Dodo product is not configured.`,
+      { plan: planSlug },
+    );
+  }
   const subscriptionId = randomUUID();
   const orderId = randomUUID();
   const nowIso = new Date(nowMs).toISOString();
@@ -478,6 +487,22 @@ export async function POST(request: NextRequest) {
       amountMinor: authoritativePriceMinor,
       currency: "USD",
       reason: checkout.errorCode || "CHECKOUT_CREATION_FAILED",
+    });
+
+    void reportPlanError({
+      eventType: "plan.checkout.init_failed",
+      errorCode: "PLAN_CHECKOUT_INIT_FAILED",
+      message: `Checkout initialization failed (${checkout.errorCode || "CHECKOUT_CREATION_FAILED"})`,
+      component: "checkout-session",
+      severity: "ERROR",
+      userId: auth.user.id,
+      organizationId,
+      subscriptionId,
+      metadata: {
+        orderId,
+        plan: planDef.slug,
+        providerErrorCode: checkout.errorCode || null,
+      },
     });
 
     return jsonError(

@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
   const orgAccess = await resolveUserOrganizationAccess(
     auth.admin,
     auth.user.id,
-    parsed.data.organizationId,
+    parsed.data.organizationId || auth.organizationId || null,
     true, // Owner or Billing Admin required
   );
   if ("error" in orgAccess) return orgAccess.error;

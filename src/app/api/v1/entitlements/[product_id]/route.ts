@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, context: Context) {
   const orgAccess = await resolveUserOrganizationAccess(
     auth.admin,
     auth.user.id,
-    requestedOrgId,
+    requestedOrgId || auth.organizationId || null,
     false,
   );
   if ("error" in orgAccess) return orgAccess.error;
@@ -33,11 +33,18 @@ export async function GET(request: NextRequest, context: Context) {
     orgAccess.organization.id,
   );
 
-  return NextResponse.json({
-    data: {
-      product: "asiyst-ai",
-      organizationId: orgAccess.organization.id,
-      entitlements,
+  return NextResponse.json(
+    {
+      data: {
+        product: "asiyst-ai",
+        organizationId: orgAccess.organization.id,
+        entitlements,
+      },
     },
-  });
+    {
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+      },
+    },
+  );
 }

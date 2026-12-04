@@ -14,6 +14,8 @@ import {
 import { enqueueBillingNotification } from "@/lib/email/outbox";
 import { createAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 
+export const dynamic = "force-dynamic";
+
 const checkSchema = z.object({
   organizationId: z.string().uuid().optional(),
   projectId: z.string().uuid().optional(),
@@ -145,22 +147,39 @@ export async function POST(request: NextRequest) {
       .eq("organization_id", organizationId);
     currentUsage = count ?? 0;
   } else if (featureKey === "knowledge_files") {
-    const { data: orgProjects } = await adminClient
-      .from("projects")
-      .select("id")
-      .eq("organization_id", organizationId)
-      .neq("status", "deleted");
-    const projectIds = (orgProjects || []).map((p) => p.id);
-    if (projectIds.length > 0) {
+    if (parsed.data.projectId) {
       const { count } = await adminClient
         .from("knowledge_files")
         .select("id", { count: "exact", head: true })
-        .in("project_id", projectIds)
+        .eq("project_id", parsed.data.projectId)
         .is("site_url_id", null)
         .is("content_url", null)
         .neq("status", "failed");
       currentUsage = count ?? 0;
+    } else {
+      const { data: orgProjects } = await adminClient
+        .from("projects")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .neq("status", "deleted");
+      const projectIds = (orgProjects || []).map((p) => p.id);
+      if (projectIds.length > 0) {
+        const { count } = await adminClient
+          .from("knowledge_files")
+          .select("id", { count: "exact", head: true })
+          .in("project_id", projectIds)
+          .is("site_url_id", null)
+          .is("content_url", null)
+          .neq("status", "failed");
+        currentUsage = count ?? 0;
+      }
     }
+  } else if (featureKey === "knowledge_entries" && parsed.data.projectId) {
+    const { count } = await adminClient
+      .from("knowledge_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", parsed.data.projectId);
+    currentUsage = count ?? 0;
   } else if (featureKey === "crawl_pages" && parsed.data.projectId) {
     const { data: crawlUsage } = await adminClient.rpc("get_crawl_quota_usage", {
       p_project_id: parsed.data.projectId,
@@ -217,10 +236,22 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const denialStatus =
+    evaluation.code === "BILLING_FAILURE"
+      ? 402
+      : evaluation.code === "QUOTA_EXHAUSTED"
+        ? 429
+        : 403;
+
   return NextResponse.json(
     {
       data: evaluation,
     },
-    { status: evaluation.allowed ? 200 : 403 },
+    {
+      status: evaluation.allowed ? 200 : denialStatus,
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+      },
+    },
   );
 }

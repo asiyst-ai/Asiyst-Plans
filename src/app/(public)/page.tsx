@@ -8,10 +8,10 @@ import {
 } from "lucide-react";
 import { PlanNavbar, PlanFooter } from "@/components/navigation";
 import {
-  PlanCardsGrid,
-  DynamicComparisonTable,
-  CommercialRulesCallout,
-} from "@/components/plan-catalog-ui";
+  V1LandingPlanCards,
+  V1LandingCompactComparison,
+  V1WalletPolicyCallout,
+} from "@/components/pricing/v1-landing-pricing";
 
 const FAQ_ITEMS = [
   {
@@ -20,15 +20,15 @@ const FAQ_ITEMS = [
   },
   {
     q: "Does my subscription belong to a single project or my whole organization?",
-    a: "Your organization owns the subscription. All projects belonging to your organization inherit your active plan entitlements—up to 1 project on Zero and Pulse, up to 3 projects on Vector, and up to 10 projects on Quantum.",
+    a: "Your organization owns the subscription. All projects belonging to your organization inherit your active plan entitlements — up to 1 project on Free, 3 projects on Pulse, 10 projects on Vector, and 50 projects on Quantum.",
   },
   {
-    q: "Are AI Credits or AI token balances included in Pulse, Vector, or Quantum?",
-    a: "No. No subscription plan includes AI Credits, token balances, or guaranteed model inference messages. You can connect your own AI provider keys (BYOK) at zero markup or purchase AI Credits separately in Asiyst-WEB.",
+    q: "Are AI Credits included in Free, Pulse, Vector, or Quantum?",
+    a: "No. Asiyst does not sell expiring AI credit allowances. Fund your organization's USD wallet and pay only the published rate card for actual Economy, Standard, or Top model tokens used. Business Intelligence AI insights are platform-funded and never deduct from your wallet.",
   },
   {
     q: "What happens to my projects and files if I downgrade or cancel?",
-    a: "When you downgrade or cancel, you retain full paid access until the end of your current monthly billing period. When the lower tier becomes effective, existing projects, knowledge files, and avatars are never automatically deleted—new operations are simply governed by your new tier's limits.",
+    a: "When you downgrade or cancel, you retain full paid access until the end of your current monthly billing period. When the lower tier becomes effective, existing projects, knowledge files, and avatars are never automatically deleted — new operations are simply governed by your new tier's limits.",
   },
   {
     q: "Do I need an Asiyst account before purchasing a subscription?",
@@ -48,7 +48,7 @@ export default function HomePage() {
             <div className="mx-auto max-w-3xl text-center space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#D0CCC6] bg-[#F9F9F9] px-3.5 py-1.5 text-xs font-semibold text-[#3F434C]">
                 <span className="h-2 w-2 rounded-full bg-[#C6F36A] ring-2 ring-[#3F434C]" />
-                <span>Central Asiyst Subscription &amp; Entitlement Platform</span>
+                <span>Shopify, WordPress &amp; SDK/CLI included free on every plan</span>
               </div>
 
               <h1 className="text-4xl font-extrabold tracking-tight text-[#3F434C] sm:text-5xl lg:text-6xl leading-tight">
@@ -60,13 +60,13 @@ export default function HomePage() {
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-                <a
-                  href="#official-plans"
+                <Link
+                  href="/plans"
                   className="inline-flex items-center gap-2 rounded-xl bg-[#3F434C] px-6 py-3 text-sm font-bold text-[#FCFCFD] hover:bg-[#2b2e35] transition shadow-sm"
                 >
                   <span>Explore plans</span>
                   <ArrowRight className="h-4 w-4 text-[#C6F36A]" />
-                </a>
+                </Link>
                 <Link
                   href="/account/subscriptions"
                   className="inline-flex items-center gap-2 rounded-xl border border-[#3F434C] bg-[#F9F9F9] px-6 py-3 text-sm font-bold text-[#3F434C] hover:bg-[#D0CCC6]/30 transition"
@@ -89,7 +89,7 @@ export default function HomePage() {
                     Asiyst AI Platform
                   </div>
                   <div className="text-[11px] text-[#69736C]">
-                    3D Website Assistant, Knowledge Engine &amp; Avatar Studio
+                    3D Website Assistant, Knowledge Engine &amp; Business Intelligence
                   </div>
                 </div>
               </div>
@@ -111,7 +111,7 @@ export default function HomePage() {
                     Transparent Monthly Billing
                   </div>
                   <div className="text-[11px] text-[#69736C]">
-                    Upgrade, downgrade, cancel, or reactivate anytime
+                    Predictable fixed limits + pay-as-you-go USD wallet for AI tokens
                   </div>
                 </div>
               </div>
@@ -119,49 +119,58 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Official 4 Plans Section */}
+        {/* Canonical V1 Plans Preview Section */}
         <section id="official-plans" className="py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
-            <div className="text-center max-w-2xl mx-auto space-y-2">
-              <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#69736C]">
-                Official Commercial Catalog
-              </span>
-              <h2 className="text-3xl font-extrabold tracking-tight text-[#3F434C]">
-                Choose the right Asiyst AI plan for your organization
-              </h2>
-              <p className="text-sm text-[#69736C]">
-                Start free with Asiyst Zero or unlock higher project capacity, knowledge files, scheduled recrawling, and Avatar Studio.
-              </p>
-            </div>
-
-            <PlanCardsGrid />
-
-            <CommercialRulesCallout />
-          </div>
-        </section>
-
-        {/* Feature Comparison Table */}
-        <section className="border-t border-[#D0CCC6] bg-[#FCFCFD] py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
+              <div className="space-y-1.5 max-w-2xl">
                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#69736C]">
-                  Plan Matrix
+                  Official Subscription Plans
                 </span>
-                <h2 className="text-2xl font-extrabold text-[#3F434C] mt-1">
-                  Complete Feature &amp; Quota Comparison
+                <h2 className="text-3xl font-extrabold tracking-tight text-[#171D1B]">
+                  Choose the right Asiyst AI plan
                 </h2>
+                <p className="text-sm text-[#69736C]">
+                  Start with Free ($0) or scale with Pulse ($24), Vector ($54), and Quantum ($154).
+                </p>
               </div>
               <Link
-                href="/products/asiyst-ai/plans"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3F434C] hover:underline"
+                href="/plans"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#171D1B] hover:underline shrink-0"
               >
-                <span>Open dedicated comparison view</span>
+                <span>View all plan details</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <DynamicComparisonTable />
+            <V1LandingPlanCards />
+
+            <V1WalletPolicyCallout />
+          </div>
+        </section>
+
+        {/* Compact Comparison Section */}
+        <section className="border-t border-[#D0CCC6] bg-[#FCFCFD] py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#69736C]">
+                  At-a-Glance Comparison
+                </span>
+                <h2 className="text-2xl font-extrabold text-[#171D1B] mt-1">
+                  Key Limits &amp; Capabilities
+                </h2>
+              </div>
+              <Link
+                href="/plans#comparison"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#171D1B] hover:underline"
+              >
+                <span>Explore full 18-section comparison</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <V1LandingCompactComparison />
           </div>
         </section>
 

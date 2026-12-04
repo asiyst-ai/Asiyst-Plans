@@ -6,6 +6,7 @@ import {
   consumeSsoHandoffCode,
   setPlanAuthCookies,
 } from "@/lib/auth/sso";
+import { reportPlanError } from "@/lib/telemetry/error-reporter";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,17 @@ export async function GET(request: NextRequest) {
     console.error(
       `[asiyst-plan:sso-callback] Verification failed (${consumed.status} ${consumed.code}): ${consumed.message}`,
     );
+    void reportPlanError({
+      eventType: "plan.sso.callback_failed",
+      errorCode: "PLAN_SSO_CALLBACK_FAILED",
+      message: consumed.message || `SSO callback failed (${consumed.code})`,
+      component: "sso-callback",
+      severity: consumed.status >= 500 ? "CRITICAL" : "ERROR",
+      metadata: {
+        httpStatus: consumed.status,
+        ssoErrorCode: consumed.code,
+      },
+    });
     if (wantsJson) {
       return jsonError(consumed.status, consumed.code, consumed.message);
     }

@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, ShieldCheck } from "lucide-react";
 import { PlanNavbar, PlanFooter } from "@/components/navigation";
 import {
-  DynamicComparisonTable,
-  CommercialRulesCallout,
-} from "@/components/plan-catalog-ui";
+  V1LandingCompactComparison,
+  V1WalletPolicyCallout,
+} from "@/components/pricing/v1-landing-pricing";
 
 export default function OffersAndBenefitsPage() {
   return (
@@ -22,15 +22,15 @@ export default function OffersAndBenefitsPage() {
                 Verified Organization Entitlements &amp; Plan Benefits
               </h1>
               <p className="text-xs sm:text-sm text-[#69736C] leading-relaxed">
-                Every Asiyst Plan subscription is backed by our central database entitlement engine. When your organization subscribes or upgrades, your purchased benefits activate in Asiyst-WEB immediately after your payment is confirmed.
+                Every Asiyst Plan subscription is backed by our central entitlement contract. When your organization subscribes or upgrades, your purchased benefits activate in Asiyst-WEB immediately after your payment is confirmed.
               </p>
             </div>
 
             <Link
-              href="/checkout?plan=vector"
+              href="/plans"
               className="inline-flex items-center gap-2 rounded-xl bg-[#3F434C] px-5 py-3 text-xs font-bold text-[#FCFCFD] hover:bg-[#2a2d33] transition shrink-0"
             >
-              <span>Choose Asiyst Vector ($54/mo)</span>
+              <span>Explore All Plans</span>
               <ArrowRight className="h-4 w-4 text-[#C6F36A]" />
             </Link>
           </div>
@@ -39,7 +39,7 @@ export default function OffersAndBenefitsPage() {
             <div className="flex items-start gap-2.5 text-xs">
               <CheckCircle2 className="h-4 w-4 text-[#3F434C] shrink-0 mt-0.5" />
               <span>
-                <strong>Instant Zero Activation:</strong> Asiyst Zero ($0) activates immediately without payment checkout.
+                <strong>Instant Free Activation:</strong> The Free plan ($0) activates immediately with Shopify, WordPress &amp; SDK/CLI included.
               </span>
             </div>
             <div className="flex items-start gap-2.5 text-xs">
@@ -57,9 +57,9 @@ export default function OffersAndBenefitsPage() {
           </div>
         </div>
 
-        <DynamicComparisonTable />
+        <V1LandingCompactComparison />
 
-        <CommercialRulesCallout />
+        <V1WalletPolicyCallout />
       </main>
 
       <PlanFooter />

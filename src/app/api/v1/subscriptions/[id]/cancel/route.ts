@@ -47,7 +47,15 @@ export async function POST(request: NextRequest, context: Context) {
     return jsonError(
       400,
       "CANNOT_CANCEL_FREE_PLAN",
-      "Asiyst Zero is a free plan and cannot be cancelled.",
+      "Free plan cannot be cancelled.",
+    );
+  }
+
+  if (!["active", "trialing"].includes(String(sub.status || "").toLowerCase())) {
+    return jsonError(
+      409,
+      "SUBSCRIPTION_NOT_ACTIVE",
+      "Only an active subscription can be scheduled for cancellation.",
     );
   }
 
@@ -78,12 +86,22 @@ export async function POST(request: NextRequest, context: Context) {
   }
 
   const requestId = randomUUID();
-  await auth.admin.rpc("dodo_update_cancellation_state", {
-    p_subscription_id: sub.id,
-    p_organization_id: orgAccess.organization.id,
-    p_cancel_at_period_end: true,
-    p_request_id: requestId,
-  });
+  const { error: cancelRpcError } = await auth.admin.rpc(
+    "dodo_update_cancellation_state",
+    {
+      p_subscription_id: sub.id,
+      p_organization_id: orgAccess.organization.id,
+      p_cancel_at_period_end: true,
+      p_request_id: requestId,
+    },
+  );
+  if (cancelRpcError) {
+    return jsonError(
+      500,
+      "SUBSCRIPTION_CANCEL_SYNC_FAILED",
+      `Failed to persist cancellation state: ${cancelRpcError.message}`,
+    );
+  }
 
   await auth.admin.from("subscription_change_history").insert({
     organization_id: orgAccess.organization.id,

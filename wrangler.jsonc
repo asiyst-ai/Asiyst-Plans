@@ -56,6 +56,9 @@
 		"NEXT_PUBLIC_MAIN_APP_URL": "https://asiyst.com",
 		"ASIIYST_API_BASE_URL": "https://asiyst.com",
 		"DODO_PAYMENTS_ENVIRONMENT": "live_mode",
+		"DODO_PRODUCT_ID_PULSE": "pdt_0NqUx2xV2Xbc57NBzSari",
+		"DODO_PRODUCT_ID_VECTOR": "pdt_0NqUxULfDzioKxzLqBBEM",
+		"DODO_PRODUCT_ID_QUANTUM": "pdt_0NqUxub2ruDdwbEYYgnb7",
 		"EMAIL_PROVIDER": "resend",
 		"RESEND_FROM_EMAIL": "ASIYST <noreply@asiyst.com>",
 		"RESEND_REPLY_TO": "support@asiyst.com"

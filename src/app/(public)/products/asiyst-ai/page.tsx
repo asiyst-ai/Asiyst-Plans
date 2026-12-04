@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { PlanNavbar, PlanFooter } from "@/components/navigation";
 import {
-  PlanCardsGrid,
-  CommercialRulesCallout,
-} from "@/components/plan-catalog-ui";
+  V1LandingPlanCards,
+  V1WalletPolicyCallout,
+} from "@/components/pricing/v1-landing-pricing";
 
 export default function AsiystAiProductPage() {
   return (
@@ -22,12 +22,12 @@ export default function AsiystAiProductPage() {
               Asiyst AI Subscription Plans
             </h1>
             <p className="text-sm text-[#69736C] max-w-2xl leading-relaxed">
-              Power your websites with interactive 3D AI assistants, automated website crawling and indexing, and Avatar Studio. Select a monthly subscription for your organization below.
+              Power your websites with interactive 3D AI assistants, automated website crawling and indexing, and Business Intelligence. Select a monthly subscription for your organization below.
             </p>
           </div>
 
           <Link
-            href="/products/asiyst-ai/plans"
+            href="/plans#comparison"
             className="inline-flex items-center gap-2 rounded-xl border border-[#3F434C] bg-[#FCFCFD] px-4 py-2.5 text-xs font-bold text-[#3F434C] hover:bg-[#D0CCC6]/30 transition"
           >
             <span>Compare All Plan Limits</span>
@@ -35,9 +35,9 @@ export default function AsiystAiProductPage() {
           </Link>
         </div>
 
-        <PlanCardsGrid />
+        <V1LandingPlanCards />
 
-        <CommercialRulesCallout />
+        <V1WalletPolicyCallout />
       </main>
 
       <PlanFooter />

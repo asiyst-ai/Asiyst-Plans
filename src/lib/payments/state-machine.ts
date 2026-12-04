@@ -391,7 +391,7 @@ export async function activateVerifiedSubscriptionPayment(
     .eq("organization_id", input.organizationId)
     .in("plan", ["free", "zero"])
     .in("status", ["active", "free"])
-    .is("billing_provider", null);
+    .neq("id", input.subscriptionId);
 
   // 8. Complete purchase intent (`billing_orders`) & mark temporary purchase authorization completed
   if (orderRow?.id) {

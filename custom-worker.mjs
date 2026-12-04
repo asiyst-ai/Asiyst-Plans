@@ -64,6 +64,21 @@ const worker = {
       }),
     });
 
+    const reconcileRequest = new Request(`${baseUrl}/api/v1/billing/reconcile`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${authSecret}`,
+        "x-asiyst-internal-secret": authSecret,
+        "Content-Type": "application/json",
+        "User-Agent": "Cloudflare-Workers-Cron/asiyst-plan",
+      },
+      body: JSON.stringify({
+        source: "cloudflare_cron",
+        cron: controller.cron,
+        scheduledTime: controller.scheduledTime,
+      }),
+    });
+
     const task = (async () => {
       try {
         const response = await openNextWorker.fetch(cronRequest, env, ctx);
@@ -76,6 +91,21 @@ const worker = {
       } catch (err) {
         console.error(
           "[asiyst-plan:cron] Email outbox worker execution error:",
+          err instanceof Error ? err.message : String(err),
+        );
+      }
+
+      try {
+        const reconcileRes = await openNextWorker.fetch(reconcileRequest, env, ctx);
+        if (!reconcileRes.ok) {
+          const errorText = await reconcileRes.text().catch(() => "");
+          console.error(
+            `[asiyst-plan:cron] Billing reconcile worker returned HTTP ${reconcileRes.status}: ${errorText.slice(0, 300)}`,
+          );
+        }
+      } catch (err) {
+        console.error(
+          "[asiyst-plan:cron] Billing reconcile worker execution error:",
           err instanceof Error ? err.message : String(err),
         );
       }

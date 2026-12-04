@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   LogIn,
   XCircle,
-  Sparkles,
 } from "lucide-react";
 import { PlanNavbar, PlanFooter } from "@/components/navigation";
 import {
@@ -81,6 +80,7 @@ function CheckoutContent() {
     remainingSeconds: number;
     userEmail?: string;
     userFullName?: string;
+    organizationId?: string;
     organizationName?: string;
     activePlanSlug: OfficialPlanSlug | null;
     hasSubscriptionRecord: boolean;
@@ -164,6 +164,7 @@ function CheckoutContent() {
           ),
           userEmail: data?.user?.email,
           userFullName: data?.user?.fullName,
+          organizationId: data?.organization?.id,
           organizationName: data?.organization?.name,
           activePlanSlug: activePlan,
           hasSubscriptionRecord: hasSubRecord,
@@ -447,7 +448,11 @@ function CheckoutContent() {
         const res = await fetch("/api/v1/checkout/free-plan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({}),
+          body: JSON.stringify({
+            ...(sessionState.organizationId
+              ? { organizationId: sessionState.organizationId }
+              : {}),
+          }),
         });
         const payload = await res.json();
 
@@ -493,6 +498,9 @@ function CheckoutContent() {
         },
         body: JSON.stringify({
           plan: selectedSlug,
+          ...(sessionState.organizationId
+            ? { organizationId: sessionState.organizationId }
+            : {}),
           idempotencyKey: attemptKey,
         }),
       });
@@ -650,31 +658,421 @@ function CheckoutContent() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl rounded-3xl border border-[#D0CCC6] bg-[#FCFCFD] p-8 sm:p-12 text-center space-y-6 shadow-xs">
-      <div className="inline-flex items-center gap-2 rounded-full border border-[#D0CCC6] bg-[#C6F36A]/20 px-3.5 py-1.5 text-xs font-bold text-[#171D1B]">
-        <Sparkles className="h-4 w-4 text-[#171D1B]" />
-        <span>Free Platform Preview</span>
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      {/* Left column: Plan Selector & Benefits */}
+      <div className="lg:col-span-7 space-y-6">
+        <div className="flex items-center justify-between">
+          <Link
+            href="/plans"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3F434C] hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to plan comparison</span>
+          </Link>
+          <span className="text-xs font-mono text-[#69736C]">
+            Product: Asiyst AI
+          </span>
+        </div>
+
+        <div className="rounded-2xl border border-[#D0CCC6] bg-[#FCFCFD] p-6 space-y-5">
+          <div>
+            <h1 className="text-2xl font-extrabold text-[#3F434C]">
+              Select Your Organization Subscription Plan
+            </h1>
+            <p className="text-xs text-[#69736C] mt-1">
+              One subscription covers your organization and its eligible projects in Asiyst-WEB.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {OFFICIAL_PLAN_LIST.map((plan) => {
+              const isSelected = plan.slug === selectedSlug;
+              return (
+                <button
+                  key={plan.slug}
+                  type="button"
+                  disabled={submitting || verifyingReturn}
+                  onClick={() => {
+                    if (plan.slug !== selectedSlug) {
+                      setSelectedSlug(plan.slug);
+                      setAttemptKey(generateAttemptKey());
+                      setStatusMessage(null);
+                    }
+                  }}
+                  className={`flex flex-col justify-between rounded-xl border p-4 text-left transition cursor-pointer disabled:opacity-60 ${
+                    isSelected
+                      ? "border-2 border-[#3F434C] bg-[#C6F36A]/20 shadow-xs"
+                      : "border-[#D0CCC6] bg-[#F9F9F9] hover:border-[#3F434C]/60"
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-bold text-[#3F434C] truncate">
+                        {plan.name}
+                      </span>
+                      {sessionState.authenticated &&
+                        sessionState.hasSubscriptionRecord &&
+                        sessionState.activePlanSlug === plan.slug && (
+                          <span className="shrink-0 rounded-full bg-[#171D1B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C6F36A]">
+                            Active
+                          </span>
+                        )}
+                    </div>
+                    <span className="text-sm font-extrabold text-[#3F434C] shrink-0">
+                      {formatMinorCurrency(plan.priceMinor)}
+                      {plan.billingInterval === "month" ? "/mo" : ""}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-[#69736C]">
+                    {plan.subtitle}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl border border-[#D0CCC6] bg-[#F9F9F9] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#3F434C]">
+                Included in {selectedPlan.name}
+              </span>
+              <span className="text-[11px] font-mono text-[#69736C]">
+                Key: {selectedPlan.slug}
+              </span>
+            </div>
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {selectedPlan.benefitGroups
+                .flatMap((g) => g.items)
+                .map((benefit) => (
+                  <li
+                    key={benefit}
+                    className="flex items-start gap-2 text-xs text-[#3F434C]"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#3F434C] mt-0.5" />
+                    <span>{benefit}</span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#D0CCC6] bg-[#FCFCFD] p-5 flex items-start gap-3.5">
+          <ShieldCheck className="h-5 w-5 text-[#3F434C] shrink-0 mt-0.5" />
+          <div className="space-y-1 text-xs text-[#69736C]">
+            <p className="font-bold text-[#3F434C]">
+              Verified Backend Entitlement Activation Policy
+            </p>
+            <p className="leading-relaxed">
+              Creating a checkout session sets your purchase intent to <code>checkout_pending</code>. Subscription benefits activate in Asiyst-WEB strictly after Dodo Payments confirms your payment via cryptographic webhook or server-to-server verification. No AI Credits are included in subscription plans.
+            </p>
+          </div>
+        </div>
       </div>
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-[#3F434C]">
-        No Checkout Required
-      </h1>
-      <p className="text-sm text-[#69736C] leading-relaxed max-w-xl mx-auto">
-        Subscription plans and checkout are currently paused while plan packages are being restructured. All platform features—including 3D avatars, custom uploads, Avatar Studio, 3D chat, visitor locomotion, website crawling, and analytics—are completely free and unlocked across all accounts.
-      </p>
-      <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-        <Link
-          href="/products"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#3F434C] px-6 py-3 text-sm font-bold text-[#FCFCFD] hover:bg-[#2b2e35] transition shadow-sm"
+
+      {/* Right column: Order Summary & Action */}
+      <div className="lg:col-span-5">
+        <form
+          onSubmit={handleCheckoutSubmit}
+          className="sticky top-24 rounded-2xl border-2 border-[#3F434C] bg-[#FCFCFD] p-6 shadow-sm space-y-6"
         >
-          <span>Explore Products</span>
-          <ArrowRight className="h-4 w-4 text-[#C6F36A]" />
-        </Link>
-        <Link
-          href="/account"
-          className="inline-flex items-center gap-2 rounded-xl border border-[#3F434C] bg-[#F9F9F9] px-6 py-3 text-sm font-bold text-[#3F434C] hover:bg-[#D0CCC6]/30 transition"
-        >
-          <span>View Account Status</span>
-        </Link>
+          <div className="flex items-center justify-between border-b border-[#D0CCC6] pb-4">
+            <div className="min-w-0">
+              <h2 className="text-lg font-extrabold text-[#3F434C]">
+                Payment &amp; Order Summary
+              </h2>
+              <p className="text-xs text-[#69736C] truncate">
+                {sessionState.authenticated
+                  ? `${sessionState.organizationName || "Verified Workspace"} · ${sessionState.userEmail || ""}`
+                  : "Sign in to Asiyst to buy a plan"}
+              </p>
+            </div>
+            <Building2 className="h-5 w-5 shrink-0 text-[#3F434C]" />
+          </div>
+
+          {sessionState.authenticated && sessionState.purchaseAuthorized && (
+            <div className="flex items-center justify-between rounded-xl border border-emerald-700/25 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950">
+              <div className="flex items-center gap-2 font-semibold">
+                <Clock className="h-3.5 w-3.5 text-emerald-700" />
+                <span>Purchase session active</span>
+              </div>
+              <span className="font-mono font-bold">
+                {formatCountdown(sessionState.remainingSeconds)}
+              </span>
+            </div>
+          )}
+
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[#69736C]">Product</span>
+              <span className="font-bold text-[#3F434C]">Asiyst AI</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#69736C]">Selected Plan</span>
+              <span className="font-bold text-[#3F434C]">{selectedPlan.name}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#69736C]">Billing Interval</span>
+              <span className="font-semibold text-[#3F434C]">
+                {selectedPlan.billingInterval === "month"
+                  ? "Monthly recurring"
+                  : "Free (No recurring charge)"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#69736C]">Authoritative Subtotal</span>
+              <span className="font-semibold text-[#3F434C]">{priceDisplay} USD</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#69736C]">Applicable Taxes</span>
+              <span className="text-[#69736C]">
+                {selectedPlan.requiresDodoCheckout
+                  ? "Calculated at Dodo Payments checkout"
+                  : "$0.00"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[#69736C]">AI Credits Included</span>
+              <span className="font-mono text-[#69736C]">0 (Separate system)</span>
+            </div>
+
+            <div className="border-t border-[#D0CCC6] pt-3 flex items-baseline justify-between">
+              <span className="text-sm font-bold text-[#3F434C]">Total Due</span>
+              <div className="text-right">
+                <span className="text-2xl font-extrabold text-[#3F434C]">
+                  {priceDisplay}
+                </span>
+                <span className="block text-[10px] text-[#69736C]">
+                  {selectedPlan.requiresDodoCheckout
+                    ? "USD · billed monthly via Dodo Payments"
+                    : "USD · no payment method required"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Unauthenticated Prompt */}
+          {!sessionState.loading && !sessionState.authenticated && (
+            <div className="rounded-xl border-2 border-[#3F434C] bg-[#F9F9F9] p-4 text-xs space-y-3">
+              <div className="flex items-center gap-2 font-bold text-[#3F434C]">
+                <LogIn className="h-4 w-4 shrink-0" />
+                <span>Sign in to Asiyst to buy a plan</span>
+              </div>
+              <p className="text-[#69736C] leading-relaxed">
+                Your selected plan (<strong>{selectedPlan.name}</strong>) will be preserved automatically. If you are already signed in on Asiyst Web, clicking below verifies your account immediately without asking for your password twice.
+              </p>
+              <a
+                href={sessionState.loginUrl}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3F434C] px-4 py-2.5 text-xs font-bold text-[#FCFCFD] hover:bg-[#2a2d33] transition"
+              >
+                <LogIn className="h-3.5 w-3.5 text-[#C6F36A]" />
+                <span>Continue with Asiyst Account</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          )}
+
+          {/* Current Active Plan / Just Activated Confirmation */}
+          {!sessionState.loading && isSelectedPlanAlreadyActive && (
+            <div className="rounded-xl border-2 border-emerald-700/35 bg-emerald-50 p-4 text-xs text-emerald-950 space-y-2">
+              <div className="flex items-center gap-2 font-bold">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span>
+                  {statusMessage?.type === "success"
+                    ? `${selectedPlan.name} Activated`
+                    : "Current Active Plan"}
+                </span>
+              </div>
+              <p className="leading-relaxed">
+                {statusMessage?.type === "success"
+                  ? statusMessage.text
+                  : `${selectedPlan.name} is active for ${sessionState.organizationName || "your organization"}. Your entitlements are live in Asiyst-WEB.`}
+              </p>
+              {selectedSlug !== "quantum" && (
+                <p className="text-[11px] text-emerald-900/80">
+                  Want expanded limits? Select a higher tier on the left to upgrade anytime.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Previous Paid Checkout Completed — Re-confirm for Another Plan Change */}
+          {!sessionState.loading && isPurchaseCompletedNeedsConfirm && (
+            <div className="rounded-xl border border-[#D0CCC6] bg-[#F9F9F9] p-4 text-xs text-[#3F434C] space-y-2">
+              <div className="flex items-center gap-2 font-bold">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#3F434C]" />
+                <span>Confirm account for a new plan change</span>
+              </div>
+              <p className="text-[#69736C] leading-relaxed">
+                Your previous checkout authorization was already used. Confirm your Asiyst account below to unlock purchasing for <strong>{selectedPlan.name}</strong>.
+              </p>
+            </div>
+          )}
+
+          {/* Expired Short-Lived Purchase Authorization Prompt (Phase 3 & 9) */}
+          {!sessionState.loading && isPurchaseExpired && (
+            <div className="rounded-xl border-2 border-amber-700/50 bg-amber-50 p-4 text-xs text-amber-950 space-y-2">
+              <div className="flex items-center gap-2 font-bold">
+                <Clock className="h-4 w-4 shrink-0 text-amber-800" />
+                <span>Purchase session expired</span>
+              </div>
+              <p className="leading-relaxed">
+                For your financial security, subscription purchase sessions expire after 15 minutes of inactivity. No new payment was initiated, and your main Asiyst dashboard session remains active.
+              </p>
+            </div>
+          )}
+
+          {/* Status Messages (Pending, Failed, Cancelled, Info) */}
+          {statusMessage && !(isSelectedPlanAlreadyActive && statusMessage.type === "success") && (
+            <div
+              className={`rounded-xl border p-4 text-xs space-y-2.5 ${
+                statusMessage.type === "success"
+                  ? "border-emerald-700/30 bg-emerald-50 text-emerald-950"
+                  : statusMessage.type === "pending"
+                    ? "border-sky-700/30 bg-sky-50 text-sky-950"
+                    : statusMessage.type === "info"
+                      ? "border-[#D0CCC6] bg-[#F9F9F9] text-[#3F434C]"
+                      : "border-amber-700/40 bg-amber-50 text-amber-950"
+              }`}
+            >
+              <div className="flex items-center gap-2 font-bold">
+                {statusMessage.type === "pending" ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                ) : statusMessage.type === "success" ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                ) : statusMessage.type === "error" ? (
+                  <XCircle className="h-4 w-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                )}
+                <span>
+                  {statusMessage.type === "pending"
+                    ? "Verifying Payment Status"
+                    : statusMessage.code
+                      ? `Notice (${statusMessage.code})`
+                      : "Checkout Update"}
+                </span>
+              </div>
+              <p className="leading-relaxed">{statusMessage.text}</p>
+
+              {statusMessage.type === "pending" && returnedOrderId && (
+                <button
+                  type="button"
+                  onClick={() => void checkReturnedOrderStatus(returnedOrderId)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-800/30 bg-white px-3 py-1.5 text-[11px] font-bold text-sky-950 hover:bg-sky-100/50 transition cursor-pointer"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>Check Verification Status</span>
+                </button>
+              )}
+
+              {(statusMessage.type === "login_required" ||
+                (statusMessage.type === "purchase_expired" && !isPurchaseExpired)) && (
+                <a
+                  href={
+                    statusMessage.type === "purchase_expired"
+                      ? sessionState.reauthUrl
+                      : sessionState.loginUrl
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#3F434C] px-3.5 py-2 text-xs font-bold text-[#FCFCFD] mt-1"
+                >
+                  <LogIn className="h-3.5 w-3.5 text-[#C6F36A]" />
+                  <span>
+                    {statusMessage.type === "purchase_expired"
+                      ? "Sign in again on Asiyst"
+                      : "Sign in on Asiyst"}
+                  </span>
+                </a>
+              )}
+
+              {statusMessage.orderId && (
+                <p className="font-mono text-[11px] pt-1">
+                  Purchase Intent ID: {statusMessage.orderId}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Primary Action Button */}
+          {isSelectedPlanAlreadyActive ? (
+            <div className="space-y-2.5">
+              <a
+                href={`${MAIN_APP_URL}/dashboard`}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171D1B] px-5 py-3.5 text-sm font-bold text-[#FCFCFD] hover:bg-[#2a2d33] transition shadow-xs"
+              >
+                <CheckCircle2 className="h-4 w-4 text-[#C6F36A]" />
+                <span>Open Asiyst Dashboard</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <Link
+                href="/account/subscriptions"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#3F434C] bg-[#F9F9F9] px-4 py-2.5 text-xs font-bold text-[#3F434C] hover:bg-[#D0CCC6]/35 transition"
+              >
+                <span>Manage Subscription</span>
+              </Link>
+            </div>
+          ) : isPurchaseExpired || isPurchaseCompletedNeedsConfirm ? (
+            <a
+              href={sessionState.reauthUrl}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171D1B] px-5 py-3.5 text-sm font-bold text-[#FCFCFD] hover:bg-[#2a2d33] transition shadow-xs"
+            >
+              <LogIn className="h-4 w-4 text-[#C6F36A]" />
+              <span>
+                {isPurchaseCompletedNeedsConfirm
+                  ? `Confirm Account to Purchase ${selectedPlan.name}`
+                  : "Sign in Again to Continue Purchase"}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          ) : (
+            <button
+              type="submit"
+              disabled={
+                submitting ||
+                verifyingReturn ||
+                sessionState.loading ||
+                statusMessage?.type === "pending"
+              }
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#3F434C] px-5 py-3.5 text-sm font-bold text-[#FCFCFD] hover:bg-[#2a2d33] disabled:opacity-60 disabled:cursor-not-allowed transition shadow-xs cursor-pointer"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-[#C6F36A]" />
+                  <span>Processing payment securely — do not refresh…</span>
+                </>
+              ) : verifyingReturn || statusMessage?.type === "pending" ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-[#C6F36A]" />
+                  <span>Payment verification in progress…</span>
+                </>
+              ) : !sessionState.authenticated ? (
+                <>
+                  <LogIn className="h-4 w-4 text-[#C6F36A]" />
+                  <span>Sign in to Asiyst to buy a plan</span>
+                </>
+              ) : selectedPlan.requiresDodoCheckout ? (
+                <>
+                  <CreditCard className="h-4 w-4 text-[#C6F36A]" />
+                  <span>Proceed to Dodo Payments ({priceDisplay}/mo)</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-4 w-4 text-[#C6F36A]" />
+                  <span>Activate Asiyst Zero (Free)</span>
+                </>
+              )}
+            </button>
+          )}
+
+          <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#69736C]">
+            <Lock className="h-3 w-3" />
+            <span>
+              {selectedPlan.requiresDodoCheckout
+                ? "Idempotent checkout · Server-verified webhook activation"
+                : "Direct backend free-plan activation · No credit card required"}
+            </span>
+          </div>
+        </form>
       </div>
     </div>
   );
